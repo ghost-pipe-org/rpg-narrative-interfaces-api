@@ -29,7 +29,12 @@ export interface ListPostsResult {
 }
 
 export interface PostsRepository {
+	create(data: Prisma.PostCreateInput): Promise<Post>;
+	update(id: string, data: Prisma.PostUpdateInput): Promise<Post>;
+	delete(id: string): Promise<void>;
+	findById(id: string): Promise<PostWithRelations | null>;
 	findBySlug(slug: string): Promise<PostWithRelations | null>;
+	slugExists(slug: string): Promise<boolean>;
 	incrementViewCount(id: string): Promise<void>;
 	list(filters: ListPostsFilters): Promise<ListPostsResult>;
 }

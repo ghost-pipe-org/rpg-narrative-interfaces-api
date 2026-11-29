@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import type {
 	ListPostsFilters,
 	PostWhereInput,
@@ -27,11 +28,42 @@ const postInclude = {
 } as const;
 
 export class PrismaPostsRepository implements PostsRepository {
+	async create(data: Prisma.PostCreateInput) {
+		return prisma.post.create({ data });
+	}
+
+	async update(id: string, data: Prisma.PostUpdateInput) {
+		return prisma.post.update({
+			where: { id },
+			data,
+		});
+	}
+
+	async delete(id: string) {
+		await prisma.post.delete({ where: { id } });
+	}
+
+	async findById(id: string) {
+		return prisma.post.findUnique({
+			where: { id },
+			include: postInclude,
+		});
+	}
+
 	async findBySlug(slug: string) {
 		return prisma.post.findUnique({
 			where: { slug },
 			include: postInclude,
 		});
+	}
+
+	async slugExists(slug: string) {
+		const post = await prisma.post.findUnique({
+			where: { slug },
+			select: { id: true },
+		});
+
+		return post !== null;
 	}
 
 	async incrementViewCount(id: string) {
