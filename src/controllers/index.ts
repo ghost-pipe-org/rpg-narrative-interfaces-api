@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import express from "express";
+import categoriesRouter from "./categories/categoriesRoutes";
 import postsRouter from "./posts/postsRoutes";
 import sessionRouter from "./sessions/sessionsRoutes";
 import workshopRouter from "./sessions/workshopsRoutes";
@@ -15,6 +16,7 @@ const routes = (app: Express) => {
 		sessionRouter,
 		workshopRouter,
 		postsRouter,
+		categoriesRouter,
 	);
 };
 

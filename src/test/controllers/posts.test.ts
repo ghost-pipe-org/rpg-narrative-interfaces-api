@@ -1,11 +1,17 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../../app";
-import { cleanupTestData, createPost, createUser } from "../helpers";
+import {
+	cleanupTestData,
+	createCategory,
+	createPost,
+	createUser,
+} from "../helpers";
 
 describe("Posts Routes", () => {
 	let authorId: string;
 	let adminToken: string;
+	let playerToken: string;
 
 	beforeEach(async () => {
 		await cleanupTestData();
@@ -29,6 +35,18 @@ describe("Posts Routes", () => {
 			.send({ email: admin.email, password: admin.password });
 
 		adminToken = adminAuth.body.token;
+
+		const player = await createUser({
+			email: "player-posts@example.com",
+			password: "Password123",
+			role: "PLAYER",
+		});
+
+		const playerAuth = await request(app)
+			.post("/users/authenticate")
+			.send({ email: player.email, password: player.password });
+
+		playerToken = playerAuth.body.token;
 	});
 
 	describe("GET /posts", () => {
@@ -163,6 +181,212 @@ describe("Posts Routes", () => {
 
 		it("should return 404 for a non-existent post", async () => {
 			await request(app).get("/posts/non-existent-post").expect(404);
+		});
+	});
+
+	describe("POST /posts", () => {
+		it("should return 401 without token", async () => {
+			await request(app)
+				.post("/posts")
+				.send({ title: "Novo Post", content: "Conteúdo do post" })
+				.expect(401);
+		});
+
+		it("should return 403 for PLAYER role", async () => {
+			await request(app)
+				.post("/posts")
+				.set("Authorization", `Bearer ${playerToken}`)
+				.send({ title: "Novo Post", content: "Conteúdo do post" })
+				.expect(403);
+		});
+
+		it("should create a draft post with auto-generated unique slug as ADMIN", async () => {
+			const category = await createCategory({
+				name: "Guias",
+				slug: "guias",
+			});
+
+			const first = await request(app)
+				.post("/posts")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					title: "Introdução ao RPG",
+					summary: "Resumo inicial",
+					content: "Conteúdo completo do post",
+					categoryIds: [category.id],
+				})
+				.expect(201);
+
+			expect(first.body.data.status).toBe("RASCUNHO");
+			expect(first.body.data.slug).toBe("introducao-ao-rpg");
+
+			const second = await request(app)
+				.post("/posts")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					title: "Introdução ao RPG",
+					content: "Outro conteúdo",
+				})
+				.expect(201);
+
+			expect(second.body.data.slug).toBe("introducao-ao-rpg-1");
+		});
+	});
+
+	describe("PATCH /posts/:postId", () => {
+		it("should return 401 without token and 403 for PLAYER", async () => {
+			const post = await createPost({
+				title: "Post Editável",
+				slug: "post-editavel",
+				status: "RASCUNHO",
+				authorId,
+			});
+
+			await request(app)
+				.patch(`/posts/${post.id}`)
+				.send({ title: "Novo Título" })
+				.expect(401);
+
+			await request(app)
+				.patch(`/posts/${post.id}`)
+				.set("Authorization", `Bearer ${playerToken}`)
+				.send({ title: "Novo Título" })
+				.expect(403);
+		});
+
+		it("should update an existing post and regenerate slug when title changes", async () => {
+			const post = await createPost({
+				title: "Título Antigo",
+				slug: "titulo-antigo",
+				status: "RASCUNHO",
+				authorId,
+			});
+
+			const response = await request(app)
+				.patch(`/posts/${post.id}`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({ title: "Título Atualizado", summary: "Resumo novo" })
+				.expect(200);
+
+			expect(response.body.data.title).toBe("Título Atualizado");
+			expect(response.body.data.slug).toBe("titulo-atualizado");
+			expect(response.body.data.summary).toBe("Resumo novo");
+		});
+
+		it("should return 404 when updating a non-existent post", async () => {
+			await request(app)
+				.patch("/posts/00000000-0000-0000-0000-000000000000")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({ title: "Inexistente" })
+				.expect(404);
+		});
+	});
+
+	describe("PATCH /posts/:postId/publish", () => {
+		it("should return 401 without token and 403 for PLAYER", async () => {
+			const post = await createPost({
+				title: "Post para Publicar",
+				slug: "post-para-publicar",
+				status: "RASCUNHO",
+				authorId,
+			});
+
+			await request(app).patch(`/posts/${post.id}/publish`).expect(401);
+
+			await request(app)
+				.patch(`/posts/${post.id}/publish`)
+				.set("Authorization", `Bearer ${playerToken}`)
+				.expect(403);
+		});
+
+		it("should publish a draft post and return 400 if already published", async () => {
+			const post = await createPost({
+				title: "Rascunho Pronto",
+				slug: "rascunho-pronto",
+				status: "RASCUNHO",
+				authorId,
+			});
+
+			const published = await request(app)
+				.patch(`/posts/${post.id}/publish`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.expect(200);
+
+			expect(published.body.data.status).toBe("PUBLICADO");
+			expect(published.body.data.publishedAt).toBeTruthy();
+
+			await request(app)
+				.patch(`/posts/${post.id}/publish`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.expect(400);
+		});
+	});
+
+	describe("PATCH /posts/:postId/archive", () => {
+		it("should return 401 without token and 403 for PLAYER", async () => {
+			const post = await createPost({
+				title: "Post para Arquivar",
+				slug: "post-para-arquivar",
+				status: "PUBLICADO",
+				authorId,
+			});
+
+			await request(app).patch(`/posts/${post.id}/archive`).expect(401);
+
+			await request(app)
+				.patch(`/posts/${post.id}/archive`)
+				.set("Authorization", `Bearer ${playerToken}`)
+				.expect(403);
+		});
+
+		it("should archive a post as ADMIN", async () => {
+			const post = await createPost({
+				title: "Post Arquivado",
+				slug: "post-arquivado",
+				status: "PUBLICADO",
+				authorId,
+			});
+
+			const response = await request(app)
+				.patch(`/posts/${post.id}/archive`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.expect(200);
+
+			expect(response.body.data.status).toBe("ARQUIVADO");
+		});
+	});
+
+	describe("DELETE /posts/:postId", () => {
+		it("should return 401 without token and 403 for PLAYER", async () => {
+			const post = await createPost({
+				title: "Post para Deletar",
+				slug: "post-para-deletar",
+				status: "RASCUNHO",
+				authorId,
+			});
+
+			await request(app).delete(`/posts/${post.id}`).expect(401);
+
+			await request(app)
+				.delete(`/posts/${post.id}`)
+				.set("Authorization", `Bearer ${playerToken}`)
+				.expect(403);
+		});
+
+		it("should delete an existing post and return 204", async () => {
+			const post = await createPost({
+				title: "Post Removido",
+				slug: "post-removido",
+				status: "PUBLICADO",
+				authorId,
+			});
+
+			await request(app)
+				.delete(`/posts/${post.id}`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.expect(204);
+
+			await request(app).get("/posts/post-removido").expect(404);
 		});
 	});
 });
