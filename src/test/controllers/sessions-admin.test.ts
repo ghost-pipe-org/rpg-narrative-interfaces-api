@@ -183,6 +183,49 @@ describe("Session Administration Routes", () => {
 				.send(approvalData)
 				.expect(401);
 		});
+
+		it("should reject invalid location formats and lengths", async () => {
+			const invalidLocations = [
+				"AB",
+				"A".repeat(256),
+				"12345",
+				"---",
+				"<script>alert(1)</script>",
+				"   ",
+			];
+
+			for (const location of invalidLocations) {
+				await request(app)
+					.patch(`/sessions/${sessionId}/approve`)
+					.set("Authorization", `Bearer ${adminToken}`)
+					.send({
+						approvedDate: "2025-12-01T19:00:00Z",
+						location,
+					})
+					.expect(400);
+			}
+		});
+
+		it("should trim and format location to title case on approval", async () => {
+			await request(app)
+				.patch(`/sessions/${sessionId}/approve`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					approvedDate: "2025-12-01T19:00:00Z",
+					location: "  bloco a - sala 101 (térreo)  ",
+				})
+				.expect(200);
+
+			const sessionsResponse = await request(app)
+				.get("/sessions")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.expect(200);
+
+			const approved = sessionsResponse.body.data.find(
+				(s: { id: string }) => s.id === sessionId,
+			);
+			expect(approved.location).toBe("Bloco A - Sala 101 (Térreo)");
+		});
 	});
 
 	describe("PATCH /sessions/:sessionId/reject", () => {
