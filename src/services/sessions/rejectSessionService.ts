@@ -1,11 +1,13 @@
 import type { SessionsRepository } from "@/repositories/sessionsRepository";
 import type { UsersRepository } from "@/repositories/usersRepository";
+import { recordAdminAction } from "@/services/admin/recordAdminAction";
 import { NotFoundError } from "@/services/errors/notFoundError";
 import { SessionAlreadyRejectedError } from "@/services/errors/sessionAlreadyRejectedError";
 
 interface rejectSessionServiceRequest {
 	sessionId: string;
 	userId: string;
+	cancelEvent?: string;
 }
 
 interface rejectSessionServiceResponse {
@@ -22,6 +24,7 @@ export class RejectSessionService {
 	async execute({
 		sessionId,
 		userId,
+		cancelEvent,
 	}: rejectSessionServiceRequest): Promise<rejectSessionServiceResponse> {
 		const session = await this.sessionsRepository.findById(sessionId);
 
@@ -39,8 +42,23 @@ export class RejectSessionService {
 			throw new NotFoundError("Usuário não encontrado");
 		}
 
+		const trimmedReason = cancelEvent?.trim() || undefined;
+
 		await this.sessionsRepository.update(session.id, {
 			status: "REJEITADA",
+			...(trimmedReason !== undefined && { cancelEvent: trimmedReason }),
+		});
+
+		await recordAdminAction({
+			adminId: user.id,
+			action: "REJECT_SESSION",
+			targetType: "Session",
+			targetId: session.id,
+			metadata: {
+				type: session.type,
+				title: session.title,
+				...(trimmedReason ? { cancelEvent: trimmedReason } : {}),
+			},
 		});
 
 		return {

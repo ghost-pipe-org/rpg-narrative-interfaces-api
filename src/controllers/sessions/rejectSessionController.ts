@@ -6,12 +6,18 @@ import type { Request, Response } from "express";
 export async function rejectSessionController(req: Request, res: Response) {
 	const { sessionId } = req.params;
 	const userId = (req.user as { id: string }).id;
+	const cancelEvent =
+		typeof req.body?.cancelEvent === "string"
+			? req.body.cancelEvent
+			: undefined;
+
 	try {
 		const rejectSessionService = makeRejectSessionService();
 
 		await rejectSessionService.execute({
 			sessionId,
 			userId,
+			cancelEvent,
 		});
 
 		return res.status(200).json({ message: "Sessão rejeitada com sucesso" });
