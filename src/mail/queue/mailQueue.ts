@@ -28,23 +28,32 @@ export function createRedisConnection(role: "producer" | "worker" = "worker") {
 	return connection;
 }
 
-/** Produtor: apenas enfileira o e-mail e retorna imediatamente. */
-export class QueueMailService implements MailService {
-	private queue: Queue<MailMessage>;
+let sharedQueue: Queue<MailMessage> | null = null;
 
-	constructor() {
-		this.queue = new Queue<MailMessage>(MAIL_QUEUE_NAME, {
+export function getSharedMailQueue(): Queue<MailMessage> {
+	if (!sharedQueue) {
+		sharedQueue = new Queue<MailMessage>(MAIL_QUEUE_NAME, {
 			connection: createRedisConnection("producer"),
 			defaultJobOptions: {
 				attempts: 5,
 				backoff: { type: "exponential", delay: 5000 },
-				removeOnComplete: true,
+				removeOnComplete: { count: 500, age: 86400 },
 				removeOnFail: 1000,
 			},
 		});
-		this.queue.on("error", (error) => {
+		sharedQueue.on("error", (error) => {
 			console.error("[mail] Erro na fila:", error.message);
 		});
+	}
+
+	return sharedQueue;
+}
+
+export class QueueMailService implements MailService {
+	private queue: Queue<MailMessage>;
+
+	constructor() {
+		this.queue = getSharedMailQueue();
 	}
 
 	async send(message: MailMessage): Promise<void> {

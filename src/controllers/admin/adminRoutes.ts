@@ -4,9 +4,14 @@ import { validateAdminUpdateSession } from "../middlewares/validateAdminUpdateSe
 import { validateAdminUpdateUser } from "../middlewares/validateAdminUpdateUser";
 import { validateCancelApprovedSession } from "../middlewares/validateCancelApprovedSession";
 import { adminCancelSessionController } from "./adminCancelSessionController";
+import { adminGetMailQueueController } from "./adminGetMailQueueController";
 import { adminGetUserDetailController } from "./adminGetUserDetailController";
+import { adminListAuditLogsController } from "./adminListAuditLogsController";
+import { adminListSessionEnrollmentsController } from "./adminListSessionEnrollmentsController";
 import { adminListUsersController } from "./adminListUsersController";
+import { adminRemoveEnrollmentController } from "./adminRemoveEnrollmentController";
 import { adminResendVerificationController } from "./adminResendVerificationController";
+import { adminRetryMailJobController } from "./adminRetryMailJobController";
 import { adminUpdateSessionController } from "./adminUpdateSessionController";
 import { adminUpdateUserController } from "./adminUpdateUserController";
 import { getAdminDashboardStatsController } from "./getAdminDashboardStatsController";
@@ -41,6 +46,18 @@ adminRouter.patch(
 );
 
 adminRouter.get(
+	"/admin/sessions/:sessionId/enrollments",
+	validateAdminSession(),
+	adminListSessionEnrollmentsController,
+);
+
+adminRouter.delete(
+	"/admin/enrollments/:enrollmentId",
+	validateAdminSession(),
+	adminRemoveEnrollmentController,
+);
+
+adminRouter.get(
 	"/admin/users",
 	validateAdminSession(),
 	adminListUsersController,
@@ -63,6 +80,24 @@ adminRouter.post(
 	"/admin/users/:userId/resend-verification",
 	validateAdminSession(),
 	adminResendVerificationController,
+);
+
+adminRouter.get(
+	"/admin/audit-logs",
+	validateAdminSession(),
+	adminListAuditLogsController,
+);
+
+adminRouter.get(
+	"/admin/mail-queue",
+	validateAdminSession(),
+	adminGetMailQueueController,
+);
+
+adminRouter.post(
+	"/admin/mail-queue/:jobId/retry",
+	validateAdminSession(),
+	adminRetryMailJobController,
 );
 
 export default adminRouter;
