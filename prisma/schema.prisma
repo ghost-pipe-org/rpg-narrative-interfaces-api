@@ -61,6 +61,7 @@ model User {
   facilitatedSessions  SessionFacilitator[]
   posts                Post[]
   emailTokens          EmailToken[]
+  adminAuditLogs       AdminAuditLog[]
 }
 
 model EmailToken {
@@ -181,4 +182,19 @@ model PostCategory {
   category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@id([postId, categoryId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @db.Uuid
+  action     String   @db.VarChar(100)
+  targetType String   @db.VarChar(50)
+  targetId   String   @db.VarChar(100)
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
 }

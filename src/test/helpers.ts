@@ -342,6 +342,7 @@ export async function cleanupTestData() {
 
 	while (retryCount < maxRetries) {
 		try {
+			await prisma.adminAuditLog.deleteMany();
 			await prisma.postCategory.deleteMany();
 			await prisma.post.deleteMany();
 			await prisma.category.deleteMany();
@@ -363,11 +364,12 @@ export async function cleanupTestData() {
 
 			if (retryCount >= maxRetries) {
 				try {
-					await prisma.$executeRaw`TRUNCATE TABLE "PostCategory", "Post", "Category", "SessionEnrollment", "SessionFacilitator", "SessionPossibleDate", "Session", "EmailToken", "User" CASCADE`;
+					await prisma.$executeRaw`TRUNCATE TABLE "AdminAuditLog", "PostCategory", "Post", "Category", "SessionEnrollment", "SessionFacilitator", "SessionPossibleDate", "Session", "EmailToken", "User" CASCADE`;
 					return;
 				} catch (truncateError) {
 					try {
 						await prisma.$executeRaw`SET CONSTRAINTS ALL DEFERRED`;
+						await prisma.$executeRaw`DELETE FROM "AdminAuditLog"`;
 						await prisma.$executeRaw`DELETE FROM "PostCategory"`;
 						await prisma.$executeRaw`DELETE FROM "Post"`;
 						await prisma.$executeRaw`DELETE FROM "Category"`;
