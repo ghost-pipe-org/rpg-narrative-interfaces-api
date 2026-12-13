@@ -133,6 +133,18 @@ A API possui **documentação Swagger interativa** completa:
 
 > 📖 **Documentação Completa**: Todas as rotas, schemas e exemplos estão disponíveis na interface Swagger.
 
+### Limite de leitura do blog atrás do proxy
+
+`GET /posts` e `GET /posts/:slug` compartilham 100 requisições a cada 15 minutos por endereço IPv4 ou sub-rede IPv6 `/56`. Ao exceder o limite, a API responde com `429` e o cabeçalho `Retry-After`.
+
+Na VM, configure `TRUST_PROXY` no `.env` com os IPs ou CIDRs dos proxies confiáveis, separados por vírgula. O Express usa `X-Forwarded-For` para resolver o IP do visitante quando a conexão chega por um desses proxies. Com a variável vazia, usa o IP da conexão direta.
+
+Se o proxy roda no host da API, publique a porta como `127.0.0.1:3001:3001`. Se um AWS Application Load Balancer encaminha tráfego para a EC2, mantenha o modo `append` de `X-Forwarded-For` e libere a porta `3001` no security group da instância apenas para o security group do balanceador.
+
+Para conferir a configuração, faça uma chamada ao blog pelo site e compare o IP público do cliente com o `req.ip` observado no Express. Confira `req.socket.remoteAddress` e `X-Forwarded-For` na VM para identificar quais proxies participam do caminho. O proxy de entrada deve controlar o cabeçalho encaminhado ao Express.
+
+O contador fica na memória do processo. Em um deploy com várias réplicas, use um armazenamento compartilhado, como Redis, para aplicar a mesma cota em todas elas.
+
 ## 📦 Instalação
 
 ### Pré-requisitos

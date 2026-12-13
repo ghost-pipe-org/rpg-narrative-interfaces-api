@@ -63,6 +63,7 @@
 		"cors": "^2.8.5",
 		"dotenv": "^16.5.0",
 		"express": "^4.21.0",
+		"express-rate-limit": "^8.7.6",
 		"google-auth-library": "^11.1.0",
 		"ioredis": "^6.0.0",
 		"isomorphic-dompurify": "~3.19.0",

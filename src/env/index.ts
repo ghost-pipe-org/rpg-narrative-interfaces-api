@@ -5,6 +5,15 @@ const envSchema = z.object({
 	NODE_ENV: z.enum(["dev", "test", "production", "staging"]).default("dev"),
 	JWT_SECRET: z.string(),
 	PORT: z.coerce.number().default(3001),
+	TRUST_PROXY: z
+		.string()
+		.default("")
+		.transform((proxies) =>
+			proxies
+				.split(",")
+				.map((ip) => ip.trim())
+				.filter(Boolean),
+		),
 
 	ADMIN_EMAIL: z.string().email().optional(),
 	ADMIN_PASSWORD: z.string().min(8).optional(),
