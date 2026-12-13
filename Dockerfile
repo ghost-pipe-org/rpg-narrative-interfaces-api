@@ -1,4 +1,4 @@
-FROM node:lts-alpine3.17
+FROM node:24-alpine
 WORKDIR /usr/src/app
 
 COPY ["package.json", "package-lock.json*", "npm-shrinkwrap.json*", "./"]

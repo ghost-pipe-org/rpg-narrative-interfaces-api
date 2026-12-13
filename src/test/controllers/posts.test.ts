@@ -7,6 +7,7 @@ import {
 	createPost,
 	createUser,
 } from "../helpers";
+import { prisma } from "../setup";
 
 describe("Posts Routes", () => {
 	let authorId: string;
@@ -230,6 +231,36 @@ describe("Posts Routes", () => {
 				.expect(201);
 
 			expect(second.body.data.slug).toBe("introducao-ao-rpg-1");
+		});
+
+		it("should sanitize content before creating and updating a post", async () => {
+			const created = await request(app)
+				.post("/posts")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					title: "Guia de RPG",
+					content:
+						'<p onclick="handler()"><strong>Guia</strong></p><script>scriptContent()</script>',
+				})
+				.expect(201);
+
+			const id = created.body.data.id;
+			const draft = await prisma.post.findUniqueOrThrow({ where: { id } });
+			expect(draft.content).toBe("<p><strong>Guia</strong></p>");
+
+			await request(app)
+				.patch(`/posts/${id}`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					content:
+						'<h2>Dados</h2><img src="https://example.com/dice.png" onerror="handler()"><script>scriptContent()</script>',
+				})
+				.expect(200);
+
+			const updated = await prisma.post.findUniqueOrThrow({ where: { id } });
+			expect(updated.content).toBe(
+				'<h2>Dados</h2><img src="https://example.com/dice.png">',
+			);
 		});
 	});
 

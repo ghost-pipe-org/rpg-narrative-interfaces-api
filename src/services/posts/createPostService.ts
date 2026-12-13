@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { generateUniqueSlug } from "@/lib/slugify";
 import type { CategoriesRepository } from "@/repositories/categoriesRepository";
 import type { PostsRepository } from "@/repositories/postsRepository";
@@ -58,7 +59,7 @@ export class CreatePostService {
 			title,
 			slug,
 			summary,
-			content,
+			content: sanitizeHtml(content),
 			coverImageUrl,
 			status: "RASCUNHO",
 			author: {

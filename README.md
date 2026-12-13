@@ -2,7 +2,7 @@
 
 > Uma API REST completa para sistema de inscrições de mesas de RPG, desenvolvida em Node.js com TypeScript.
 
-![Node.js](https://img.shields.io/badge/Node.js-18+-green)
+![Node.js](https://img.shields.io/badge/Node.js-20.19%2B%20%2F%2024.x-green)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue)
 ![Express](https://img.shields.io/badge/Express-4.x-lightgrey)
 ![Prisma](https://img.shields.io/badge/Prisma-5.x-2D3748)
@@ -40,7 +40,7 @@ O **RPG System Backend** é uma API REST que gerencia um sistema completo de ins
 ## 🚀 Tecnologias
 
 ### Core Stack
-- **Node.js 18+** & **TypeScript 5.0+** - Runtime e tipagem
+- **Node.js 20 (a partir do 20.19) ou 24** & **TypeScript 5.0+** - Runtime e tipagem
 - **Express.js** - Framework web minimalista
 - **PostgreSQL** + **Prisma ORM** - Banco de dados e migrations
 - **JWT** + **bcryptjs** - Autenticação e segurança
@@ -136,7 +136,7 @@ A API possui **documentação Swagger interativa** completa:
 ## 📦 Instalação
 
 ### Pré-requisitos
-- Node.js 18+ 
+- Node.js 20 (a partir do 20.19) ou 24
 - PostgreSQL 15+ (ou Docker)
 
 ### Configuração
