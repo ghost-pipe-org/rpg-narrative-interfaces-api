@@ -101,7 +101,7 @@ describe("Users Authentication", () => {
 				email: "master@example.com",
 				password: "Password123",
 				masterConfirm: true,
-				enrollment: "123456789",
+				enrollment: "1234567891234",
 				phoneNumber: "11999999999",
 			};
 
@@ -141,6 +141,35 @@ describe("Users Authentication", () => {
 			expect(user?.emailVerified).toBe(true);
 			expect(user?.googleId).toBe("google-sub-register");
 		});
+
+		describe.each([true, false])(
+			"enrollment (masterConfirm: %s)",
+			(masterConfirm) => {
+				const register = (enrollment: string) =>
+					request(app).post("/users").send({
+						name: "Enrollment Test",
+						email: "enrollment@example.com",
+						password: "Password123",
+						masterConfirm,
+						enrollment,
+					});
+
+				it.each(["7654321", "987654321", "2024000000000"])(
+					"should accept %s",
+					async (enrollment) => {
+						await register(enrollment).expect(201);
+					},
+				);
+
+				it.each(["12345678", "1234567890", "12345abcd"])(
+					"should reject %s",
+					async (enrollment) => {
+						const response = await register(enrollment).expect(400);
+						expect(response.body).toHaveProperty("errors");
+					},
+				);
+			},
+		);
 	});
 
 	describe("POST /users/authenticate", () => {

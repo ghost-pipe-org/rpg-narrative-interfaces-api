@@ -47,7 +47,7 @@ const swaggerDefinition = {
 					},
 					enrollment: {
 						type: "string",
-						maxLength: 9,
+						maxLength: 13,
 						example: "123456789",
 						nullable: true,
 					},
@@ -276,8 +276,8 @@ const swaggerDefinition = {
 					},
 					enrollment: {
 						type: "string",
-						maxLength: 9,
-						example: "123456789",
+						maxLength: 13,
+						example: "2023567894768",
 						description:
 							"Matrícula obrigatória apenas para mestres (masterConfirm=true)",
 					},
