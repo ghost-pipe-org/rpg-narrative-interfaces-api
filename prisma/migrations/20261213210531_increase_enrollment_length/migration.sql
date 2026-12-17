@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "User" ALTER COLUMN "enrollment" SET DATA TYPE VARCHAR(13);

@@ -22,8 +22,10 @@ const baseFields = {
 	masterConfirm: z.boolean().optional(),
 };
 
+const ENROLLMENT_REGEX = /^(?:\d{7}|\d{9}|\d{13})$/;
+
 const MASTER_ENROLLMENT_MESSAGE =
-	"Para se registrar como mestre, é necessário fornecer uma matrícula válida de 9 dígitos";
+	"Para se registrar como mestre, é necessário fornecer uma matrícula válida de 7, 9 ou 13 dígitos";
 
 function withEnrollmentRules<
 	T extends z.ZodType<{ masterConfirm?: boolean; enrollment?: string }>,
@@ -31,12 +33,12 @@ function withEnrollmentRules<
 	return schema.superRefine((data, ctx) => {
 		const enrollment = data.enrollment?.trim() ?? "";
 		const hasEnrollment = enrollment.length > 0;
-		const isValidEnrollment = /^\d{9}$/.test(enrollment);
+		const isValidEnrollment = ENROLLMENT_REGEX.test(enrollment);
 
 		if (hasEnrollment && !isValidEnrollment) {
 			ctx.addIssue({
 				code: z.ZodIssueCode.custom,
-				message: "Matrícula deve ter exatamente 9 dígitos",
+				message: "Matrícula deve ter 7, 9 ou 13 dígitos",
 				path: ["enrollment"],
 			});
 			return;
