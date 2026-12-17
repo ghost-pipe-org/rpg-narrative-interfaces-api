@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { generateUniqueSlug } from "@/lib/slugify";
 import type { CategoriesRepository } from "@/repositories/categoriesRepository";
 import type { PostsRepository } from "@/repositories/postsRepository";
@@ -70,7 +71,7 @@ export class UpdatePostService {
 		}
 
 		if (content !== undefined) {
-			data.content = content;
+			data.content = sanitizeHtml(content);
 		}
 
 		if (coverImageUrl !== undefined) {

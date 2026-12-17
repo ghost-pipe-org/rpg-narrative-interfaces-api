@@ -1,9 +1,11 @@
 import cors from "cors";
 import express from "express";
 import routes from "./controllers/index";
+import { env } from "./env";
 import { setupSwagger } from "./swagger";
 
 const app = express();
+app.set("trust proxy", env.TRUST_PROXY);
 
 // Adicione os middlewares globais aqui
 app.use(

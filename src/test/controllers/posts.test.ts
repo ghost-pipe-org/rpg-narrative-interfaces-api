@@ -7,6 +7,7 @@ import {
 	createPost,
 	createUser,
 } from "../helpers";
+import { prisma } from "../setup";
 
 describe("Posts Routes", () => {
 	let authorId: string;
@@ -132,6 +133,65 @@ describe("Posts Routes", () => {
 			expect(response.body.data.limit).toBe(5);
 			expect(response.body.data.totalPages).toBe(2);
 		});
+
+		it("should share the limit across blog reads by visitor IPv4 address or IPv6 subnet", async () => {
+			const previousTrustProxy = app.get("trust proxy");
+			app.set("trust proxy", ["loopback", "198.51.100.10"]);
+
+			try {
+				const post = await createPost({ authorId });
+				const visitor = "203.0.113.10, 198.51.100.10";
+				const otherVisitor = "203.0.113.11, 198.51.100.10";
+				const blog = request(app);
+
+				for (let hit = 0; hit < 99; hit++) {
+					await blog.get("/posts").set("X-Forwarded-For", visitor).expect(200);
+				}
+
+				await blog
+					.get(`/posts/${post.slug}`)
+					.set("X-Forwarded-For", visitor)
+					.expect(200);
+
+				const response = await blog
+					.get("/posts")
+					.set("X-Forwarded-For", visitor)
+					.expect(429);
+
+				expect(response.body).toEqual({
+					message: "Muitas requisições. Tente novamente mais tarde.",
+				});
+				expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
+
+				await blog
+					.get(`/posts/${post.slug}`)
+					.set("X-Forwarded-For", visitor)
+					.expect(429);
+				await blog
+					.get("/posts")
+					.set("X-Forwarded-For", `203.0.113.12, ${visitor}`)
+					.expect(429);
+				await blog
+					.get("/posts")
+					.set("X-Forwarded-For", otherVisitor)
+					.expect(200);
+
+				const ipv6Visits = [
+					{ ip: "2001:db8::1", remaining: 99 },
+					{ ip: "2001:db8:0:ff::2", remaining: 98 },
+					{ ip: "2001:db8:0:100::1", remaining: 99 },
+				];
+				for (const { ip, remaining } of ipv6Visits) {
+					const visit = await blog
+						.get("/posts")
+						.set("X-Forwarded-For", `${ip}, 198.51.100.10`)
+						.expect(200);
+					expect(visit.headers.ratelimit).toContain(`remaining=${remaining}`);
+				}
+			} finally {
+				app.set("trust proxy", previousTrustProxy);
+			}
+		});
 	});
 
 	describe("GET /posts/:slug", () => {
@@ -230,6 +290,36 @@ describe("Posts Routes", () => {
 				.expect(201);
 
 			expect(second.body.data.slug).toBe("introducao-ao-rpg-1");
+		});
+
+		it("should sanitize content before creating and updating a post", async () => {
+			const created = await request(app)
+				.post("/posts")
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					title: "Guia de RPG",
+					content:
+						'<p onclick="handler()"><strong>Guia</strong></p><script>scriptContent()</script>',
+				})
+				.expect(201);
+
+			const id = created.body.data.id;
+			const draft = await prisma.post.findUniqueOrThrow({ where: { id } });
+			expect(draft.content).toBe("<p><strong>Guia</strong></p>");
+
+			await request(app)
+				.patch(`/posts/${id}`)
+				.set("Authorization", `Bearer ${adminToken}`)
+				.send({
+					content:
+						'<h2>Dados</h2><img src="https://example.com/dice.png" onerror="handler()"><script>scriptContent()</script>',
+				})
+				.expect(200);
+
+			const updated = await prisma.post.findUniqueOrThrow({ where: { id } });
+			expect(updated.content).toBe(
+				'<h2>Dados</h2><img src="https://example.com/dice.png">',
+			);
 		});
 	});
 
